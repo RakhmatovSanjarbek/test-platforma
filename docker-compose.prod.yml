@@ -1,0 +1,70 @@
+# Server (production): docker compose -f docker-compose.prod.yml up -d --build
+# Sozlamalar: .env (deploy/setup.sh yaratadi). Ma'lumotlar Docker volume'larida saqlanadi.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-testplatforma}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      retries: 10
+
+  backend:
+    build: ./backend
+    image: testplatforma-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      DJANGO_DEBUG: "0"
+      MEDIA_ROOT: /app/media
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+  bot:
+    image: testplatforma-backend
+    pull_policy: never
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      DJANGO_DEBUG: "0"
+      MEDIA_ROOT: /app/media
+    command: ["python", "manage.py", "run_bot"]
+    volumes:
+      - media:/app/media
+    depends_on:
+      - backend
+
+  web:
+    build:
+      context: ./web
+      args:
+        BASE_DOMAIN: ${BASE_DOMAIN}
+    restart: unless-stopped
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

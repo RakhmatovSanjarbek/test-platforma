@@ -1,0 +1,6 @@
+.venv
+venv
+media
+**/__pycache__
+**/*.pyc
+.idea
