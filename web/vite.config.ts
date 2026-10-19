@@ -19,7 +19,16 @@ export default defineConfig(async () => {
     server: {
       port: 5173,
       host: true,
-      allowedHosts: [".localhost", ".nip.io"],
+      allowedHosts: [".localhost", ".nip.io", ".trycloudflare.com"],
+      proxy: {
+        "/api": { target: API_TARGET, changeOrigin: false },
+      },
+    },
+    // `npm run tunnel`: yig'ilgan (tez) versiya — Cloudflare Tunnel orqali telefonlardan sinash uchun
+    preview: {
+      port: 4173,
+      host: true,
+      allowedHosts: [".localhost", ".ts.net", ".trycloudflare.com"],
       proxy: {
         "/api": { target: API_TARGET, changeOrigin: false },
       },

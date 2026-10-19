@@ -206,11 +206,55 @@ def _flatten(page: np.ndarray) -> np.ndarray:
     Qog'oz oqligi — doirachadan katta yadro bilan «yopish» (to'q belgilar o'chadi, soya qoladi).
     Natija: 1 — oq qog'oz, 0 — qora; soya, qo'l yoki telefon soyasi ta'sir qilmaydi."""
     img = page.astype(np.float32)
-    k = int(7 * SCALE) | 1
-    bg = cv2.morphologyEx(img, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
-    bg = cv2.GaussianBlur(bg, (0, 0), SCALE)
+    f = 4  # fon (qog'oz oqligi) silliq o'zgaradi — 4 marta kichraytirib hisoblaymiz (7 marta tez)
+    small = cv2.resize(img, None, fx=1 / f, fy=1 / f, interpolation=cv2.INTER_AREA)
+    k = int(7 * SCALE / f) | 1
+    bg = cv2.morphologyEx(small, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    bg = cv2.GaussianBlur(bg, (0, 0), SCALE / f)
+    bg = cv2.resize(bg, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
     norm = np.clip(img / np.maximum(bg, 20.0), 0, 1)
     return cv2.GaussianBlur(norm, (3, 3), 0)
+
+
+def _ring_offsets(norm: np.ndarray, total: int) -> np.ndarray:
+    """Har bir qator uchun haqiqiy siljish (piksel, dx/dy).
+
+    Varaq egilgan yoki bukilgan bo'lsa (kitobcha ustida, qo'lda ushlab suratga olinganda), 4 ta burchak bo'yicha
+    tekislash pastki qatorlarda bir qatorgacha adashadi. Shuning uchun har bir ustunda qatorlarni yuqoridan pastga
+    «kuzatib» boramiz: 4 ta doiracha chizig'i (halqa) eng to'q chiqqan joy — qatorning haqiqiy o'rni.
+    Har bir keyingi qator oldingisining siljishidan boshlab qidiriladi — asta-sekin oshib boradigan egilish ham ushlanadi."""
+    rr = GRID_BUBBLE_R * SCALE
+    yy, xx = np.mgrid[-int(rr) - 3:int(rr) + 4, -int(rr) - 3:int(rr) + 4]
+    dist = np.sqrt(xx * xx + yy * yy)
+    ring = ((dist >= rr - 3) & (dist <= rr + 3)).astype(np.float32)
+    # Har bir nuqta uchun: shu nuqta markaz bo'lsa, halqa qanchalik to'q (bir marta hisoblanadi — tez)
+    score = cv2.filter2D((1.0 - norm).astype(np.float32), -1, ring / ring.sum(), borderType=cv2.BORDER_REPLICATE)
+    h, w = score.shape
+    step = 2
+    near = [(dx, dy) for dx in range(-6, 7, step) for dy in range(-10, 11, step)]
+    wide = [(dx, dy) for dx in range(-12, 13, step) for dy in range(-20, 21, step)]
+    offsets = np.zeros((total, 2), dtype=int)
+    for col in range(GRID_COLUMNS):
+        first = col * GRID_ROWS + 1
+        last = min(total, first + GRID_ROWS - 1)
+        prev = (0, 0)
+        raw = []
+        for n in range(first, last + 1):
+            centers = [(int(round(cx * SCALE)), int(round(cy * SCALE))) for cx, cy in (bubble_center(n, li) for li in range(4))]
+            best, best_s = prev, -1.0
+            for ddx, ddy in (wide if n == first else near):
+                ox, oy = prev[0] + ddx, prev[1] + ddy
+                s = sum(float(score[min(max(cy + oy, 0), h - 1), min(max(cx + ox, 0), w - 1)]) for cx, cy in centers)
+                if s > best_s:
+                    best, best_s = (ox, oy), s
+            prev = best
+            raw.append(best)
+        raw = np.array(raw)
+        # Bitta qatordagi tasodifiy xato (✗, chiziq) ta'sir qilmasin — qo'shni qatorlar bilan silliqlaymiz
+        for i in range(len(raw)):
+            lo, hi = max(0, i - 2), min(len(raw), i + 3)
+            offsets[first - 1 + i] = np.median(raw[lo:hi], axis=0).round().astype(int)
+    return offsets
 
 
 def _bubble_fill(page: np.ndarray, total: int) -> tuple[np.ndarray, np.ndarray]:
@@ -218,6 +262,7 @@ def _bubble_fill(page: np.ndarray, total: int) -> tuple[np.ndarray, np.ndarray]:
       * to'qlik — 0 (oq qog'oz) .. 1 (to'liq qora), o'rtacha qiymat;
       * qamrov — siyoh bilan qoplangan piksellar ulushi (to'liq bo'yalgan ≈ 1, ✓ ✗ ○ ≈ 0.3–0.5)."""
     norm = _flatten(page)
+    shift = _ring_offsets(norm, total)
     r = int(GRID_BUBBLE_R * 0.6 * SCALE)
     yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
     disk = (xx * xx + yy * yy) <= r * r
@@ -226,7 +271,7 @@ def _bubble_fill(page: np.ndarray, total: int) -> tuple[np.ndarray, np.ndarray]:
     for n in range(1, total + 1):
         for li in range(4):
             cx, cy = bubble_center(n, li)
-            px, py = int(round(cx * SCALE)), int(round(cy * SCALE))
+            px, py = int(round(cx * SCALE)) + shift[n - 1, 0], int(round(cy * SCALE)) + shift[n - 1, 1]
             # Kichik siljishlarga chidamli: atrofdagi eng to'q joyni olamiz
             best_d, best_c = 0.0, 0.0
             for dx in (-3, 0, 3):

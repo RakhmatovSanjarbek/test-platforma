@@ -10,3 +10,5 @@ dist/
 *.log
 *.tsbuildinfo
 backend/media/
+.secret_key
+logs/

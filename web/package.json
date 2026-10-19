@@ -8,6 +8,7 @@
     "dev:phone": "PHONE=1 vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
+    "tunnel": "vite build && vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "i18n:check": "node scripts/i18n-check.mjs"
   },

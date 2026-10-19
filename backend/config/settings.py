@@ -27,7 +27,11 @@ BASE_DOMAIN = env("BASE_DOMAIN", "localhost")
 # Telegram botdagi havolalar uchun tashkilot manzili: {domain} — tashkilot domeni (masalan odil-school.localhost).
 # Ishlab chiqishda veb-panel Vite'da (5173-port), serverda — https.
 PUBLIC_URL_TEMPLATE = env("PUBLIC_URL_TEMPLATE", "")
+# Kompyuterdan Cloudflare Tunnel orqali sinash: shu tashkilot manzili (masalan ilm81910) yoki "public" (egasi paneli)
+TUNNEL_TENANT = env("TUNNEL_TENANT", "")
 ALLOWED_HOSTS = ["*"] if DEBUG else [BASE_DOMAIN, f".{BASE_DOMAIN}"]
+if TUNNEL_TENANT:
+    ALLOWED_HOSTS += [".ts.net", ".trycloudflare.com"]
 
 # --- Ilovalar -------------------------------------------------------------
 # SHARED_APPS: "public" sxemada (egasi, tashkilotlar ro'yxati).

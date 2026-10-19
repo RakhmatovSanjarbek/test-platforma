@@ -79,6 +79,18 @@ def as_photo(img: np.ndarray, seed=1, rotate=0) -> bytes:
     return cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
 
 
+def bend(img: np.ndarray, shift_mm=3.6) -> np.ndarray:
+    """Egilgan varaq: pastki qatorlar asta-sekin pastga (≈ 2/3 qator) va yonga suriladi, burchak belgilari joyida."""
+    h, w = img.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    y_mm = yy / PX
+    t = np.clip((y_mm - 100) / 165, 0, 1)
+    t = np.where(y_mm > 265, np.clip((279 - y_mm) / 14, 0, 1), t * t * (3 - 2 * t))
+    dy = shift_mm * PX * t
+    dx = 0.8 * PX * t * np.sin(xx / w * np.pi)
+    return cv2.remap(img, xx - dx, yy - dy, cv2.INTER_LINEAR, borderValue=(255, 255, 255))
+
+
 class OmrEngineTests(SimpleTestCase):
     def test_geometry_matches_print_layout(self):
         """Python va titul chizmasi (TypeScript) bir xil o'lchamlardan foydalanadi."""
@@ -131,6 +143,16 @@ class OmrEngineTests(SimpleTestCase):
             shot = add_shadow(img, strength, angle) if strength < 1 else img
             r = omr.read_titul(as_photo(shot, seed=i), 70)
             self.assertEqual(r.answers, [marks.get(n + 1, "") for n in range(70)], f"soya {i}")
+
+    def test_bent_page(self):
+        """Varaq egilgan (kitob ustida, qo'lda) — pastki qatorlar bir qatorgacha siljigan bo'lsa ham to'g'ri o'qiladi."""
+        marks = {1: "A", 15: "B", 26: "C", 28: "B", 30: "D", 31: "C", 56: "B", 58: "B", 60: "D", 61: "A", 68: "C", 70: "D"}
+        img = draw_marks(marks)
+        draw_imperfect(img, "check", 59, "C")
+        draw_imperfect(img, "dot", 57, "B")
+        for seed in (1, 2):
+            r = omr.read_titul(as_photo(bend(img), seed=seed), 70)
+            self.assertEqual(r.answers, [marks.get(n + 1, "") for n in range(70)], f"seed {seed}")
 
     def test_rejects_non_titul(self):
         blank = np.full((1400, 1000, 3), 230, np.uint8)
