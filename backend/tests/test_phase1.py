@@ -449,6 +449,17 @@ class OwnerTests(TestCase):
             self.assertEqual(check("yangi.localhost", HTTP_X_FORWARDED_FOR="1.2.3.4"), 404)
 
 
+    def test_change_domain_command(self):
+        from django.core.management import call_command
+        self.client.post("/api/owner/organizations", {
+            "name": "Yangi maktab", "slug": "yangi", "license_end": "2027-09-01",
+            "director_first_name": "Aziz", "director_last_name": "Karimov",
+        }, content_type="application/json", **self.h)
+        call_command("change_domain", "localhost", "test.uz", stdout=open("/dev/null", "w"))
+        connection.set_schema_to_public()
+        self.assertEqual(set(Domain.objects.values_list("domain", flat=True)), {"test.uz", "yangi.test.uz"})
+
+
 class TeacherScopeTests(TenantApiTestCase):
     """O'qituvchi faqat o'ziga biriktirilgan sinflarni ko'radi."""
 
