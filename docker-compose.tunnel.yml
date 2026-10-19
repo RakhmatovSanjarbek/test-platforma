@@ -1,0 +1,73 @@
+# Kompyuterni server qilish (Windows/Mac/Linux, Docker Desktop) + Cloudflare Tunnel.
+#   Ishga tushirish / yangilash:  docker compose -f docker-compose.tunnel.yml up -d --build
+#   Holat:                        docker compose -f docker-compose.tunnel.yml ps
+# Sozlamalar: .env (namuna: deploy/env.tunnel.example). Yo'riqnoma: deploy/WINDOWS.md
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-testplatforma}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      retries: 10
+
+  backend:
+    build: ./backend
+    image: testplatforma-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      DJANGO_DEBUG: "0"
+      MEDIA_ROOT: /app/media
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+  bot:
+    image: testplatforma-backend
+    pull_policy: never
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      DJANGO_DEBUG: "0"
+      MEDIA_ROOT: /app/media
+    command: ["python", "manage.py", "run_bot"]
+    volumes:
+      - media:/app/media
+    depends_on:
+      - backend
+
+  web:
+    build:
+      context: ./web
+      args:
+        BASE_DOMAIN: ${BASE_DOMAIN}
+    restart: unless-stopped
+    volumes:
+      - ./web/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - backend
+
+  # Cloudflare Tunnel: sozlamasi va kaliti ./cloudflared papkasida (deploy/WINDOWS.md, 4-qadam)
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  media:

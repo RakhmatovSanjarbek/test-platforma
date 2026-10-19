@@ -1,0 +1,3 @@
+# Windows'da ham skriptlar Linux (LF) qator oxiri bilan qolsin — aks holda Docker konteyneri ishga tushmaydi
+*.sh text eol=lf
+Caddyfile* text eol=lf

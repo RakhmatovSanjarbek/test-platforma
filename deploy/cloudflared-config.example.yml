@@ -1,0 +1,10 @@
+# Nusxa: cloudflared/config.yml  — ikki joyda TUNNEL_ID ni va ikki joyda domenni o'zingiznikiga almashtiring.
+tunnel: TUNNEL_ID
+credentials-file: /etc/cloudflared/TUNNEL_ID.json
+
+ingress:
+  - hostname: sanjarbekr.uz
+    service: http://web:80
+  - hostname: "*.sanjarbekr.uz"
+    service: http://web:80
+  - service: http_status:404
