@@ -558,7 +558,12 @@ function Footer({ contacts }: { contacts: Contacts }) {
             </a>
           )}
         </div>
-        <div className="text-sm">© {new Date().getFullYear()} BLOK TEST</div>
+        <div className="text-sm">
+          © {new Date().getFullYear()} BLOK TEST · Muallif:{" "}
+          <a href="https://sanjarbekr.uz" className="text-white hover:text-[#E3B954]">
+            Sanjarbek Rahmatov
+          </a>
+        </div>
       </div>
     </footer>
   );

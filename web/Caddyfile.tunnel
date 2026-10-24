@@ -23,6 +23,21 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
 	}
+	# Google: faqat BLOK TEST sahifasi (OWNER_HOST) qidiruvda chiqadi,
+	# tashkilotlarning kirish sahifalari (<slug>.domen) indekslanmaydi.
+	@tenant expression `"{$OWNER_HOST}" != "" && {host} != "{$OWNER_HOST}"`
+	header @tenant X-Robots-Tag "noindex, nofollow"
+	@tenantRobots expression `"{$OWNER_HOST}" != "" && {host} != "{$OWNER_HOST}" && {path} == "/robots.txt"`
+	handle @tenantRobots {
+		respond `User-agent: *
+Disallow: /
+` 200
+	}
+	@tenantSitemap expression `"{$OWNER_HOST}" != "" && {host} != "{$OWNER_HOST}" && {path} == "/sitemap.xml"`
+	handle @tenantSitemap {
+		respond 404
+	}
+
 	handle /api/* {
 		reverse_proxy backend:8000
 	}
