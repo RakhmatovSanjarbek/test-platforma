@@ -52,7 +52,12 @@ services:
       context: ./web
       args:
         BASE_DOMAIN: ${BASE_DOMAIN}
+        OWNER_HOST: ${OWNER_HOST:-}
     restart: unless-stopped
+    environment:
+      # Caddy: eski manzil (asosiy domen) yangi BLOK TEST manziliga yo'naltiriladi
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      OWNER_HOST: ${OWNER_HOST:-}
     volumes:
       - ./web/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
     depends_on:

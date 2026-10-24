@@ -22,9 +22,13 @@ class Command(BaseCommand):
         public, created = Organization.objects.get_or_create(
             schema_name="public", defaults={"name": "Platforma", "slug": "public"}
         )
-        Domain.objects.get_or_create(domain=settings.BASE_DOMAIN, defaults={"tenant": public, "is_primary": True})
-        if created:
-            self.stdout.write(self.style.SUCCESS(f"Public sxema: {settings.BASE_DOMAIN}"))
+        # Egasi paneli manzili (OWNER_HOST). Avval asosiy domenda bo'lgan bo'lsa — yangi manzil asosiy bo'ladi.
+        d, d_new = Domain.objects.get_or_create(domain=settings.OWNER_HOST, defaults={"tenant": public, "is_primary": True})
+        if not d.is_primary and d.tenant_id == public.pk:
+            d.is_primary = True
+            d.save()
+        if created or d_new:
+            self.stdout.write(self.style.SUCCESS(f"Egasi paneli: {settings.OWNER_HOST}"))
 
         with schema_context("public"):
             username = opts["owner_username"].lower()

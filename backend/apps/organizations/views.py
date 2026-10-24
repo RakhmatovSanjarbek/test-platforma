@@ -254,7 +254,7 @@ class OrgLogoView(APIView):
 
 # ---------------------------------------------------------------- Ochiq sayt va arizalar
 class PublicLandingView(APIView):
-    """Bosh sahifa (BASE_DOMAIN) uchun: sayt matnlari va aloqa ma'lumotlari."""
+    """Bosh sahifa (OWNER_HOST) uchun: sayt matnlari va aloqa ma'lumotlari."""
 
     authentication_classes = []
     permission_classes = [AllowAny]

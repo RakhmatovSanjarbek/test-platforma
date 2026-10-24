@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from .models import Lead, Organization, PlatformSettings
 
-RESERVED_SLUGS = {"www", "admin", "api", "public", "static", "media", "mail", "app", "bot", "owner"}
+RESERVED_SLUGS = {"www", "admin", "api", "public", "static", "media", "mail", "app", "bot", "owner", "bloktest", "portfolio"}
 SLUG_RE = re.compile(r"^[a-z][a-z0-9-]{2,29}$")
 PHONE_RE = re.compile(r"^\+?[0-9 ()-]{7,20}$")
 TG_RE = re.compile(r"^@?[A-Za-z][A-Za-z0-9_]{4,31}$")

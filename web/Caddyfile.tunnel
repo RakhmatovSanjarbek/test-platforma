@@ -9,6 +9,11 @@
 }
 
 :80 {
+	# OWNER_HOST berilgan bo'lsa: asosiy domenga kelgan so'rov BLOK TEST manziliga o'tadi
+	# (eski havolalar ishlayversin; portfolio tayyor bo'lgach tunnel asosiy domenni portfolioga beradi)
+	@apex expression `{host} == "{$BASE_DOMAIN}" && "{$OWNER_HOST}" != "" && "{$OWNER_HOST}" != "{$BASE_DOMAIN}"`
+	redir @apex https://{$OWNER_HOST}{uri} 302
+
 	encode zstd gzip
 	request_body {
 		max_size 30MB

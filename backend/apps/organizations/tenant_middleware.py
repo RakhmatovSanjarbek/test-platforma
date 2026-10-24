@@ -19,11 +19,11 @@ class TenantMiddleware(TenantMainMiddleware):
         # mac.xxx.ts.net yoki xxx.trycloudflare.com → TUNNEL_TENANT tashkiloti
         tunnel = getattr(settings, "TUNNEL_TENANT", "")
         if tunnel and host.endswith(TUNNEL_SUFFIXES):
-            return settings.BASE_DOMAIN if tunnel == "public" else f"{tunnel}.{settings.BASE_DOMAIN}"
+            return settings.OWNER_HOST if tunnel == "public" else f"{tunnel}.{settings.BASE_DOMAIN}"
         if settings.DEBUG and host.endswith(".nip.io"):
             labels = host[: -len(".nip.io")].split(".")
             if len(labels) == 5:  # slug + 4 ta IP qismi
                 return f"{labels[0]}.{settings.BASE_DOMAIN}"
             if len(labels) == 4:
-                return settings.BASE_DOMAIN
+                return settings.OWNER_HOST
         return host

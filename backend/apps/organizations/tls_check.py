@@ -28,7 +28,7 @@ class TlsCheckMiddleware:
 def allowed(domain: str) -> bool:
     if not domain:
         return False
-    if domain == settings.BASE_DOMAIN:
+    if domain in (settings.BASE_DOMAIN, settings.OWNER_HOST):
         return True
     from django.db import connection
 

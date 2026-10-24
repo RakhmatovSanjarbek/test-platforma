@@ -128,3 +128,31 @@ class LandingTests(TestCase):
 
         self.assertEqual(self.client.delete("/api/owner/lead-telegram", **self.h).status_code, 200)
         self.assertIsNone(PlatformSettings.load().lead_chat_id)
+
+
+class OwnerHostTests(TestCase):
+    """BLOK TEST va egasi paneli alohida manzilda (OWNER_HOST), tashkilotlar — <slug>.BASE_DOMAIN da."""
+
+    def test_owner_host_moves_panel_off_apex(self):
+        from django.core.management import call_command
+        from django.test import override_settings
+
+        cache.clear()
+        connection.set_schema_to_public()
+        with override_settings(OWNER_HOST="bloktest.localhost"):
+            call_command("bootstrap", owner_username="egasi", owner_password="OwnerPass2026", verbosity=0)
+            public = Organization.objects.get(schema_name="public")
+            d = Domain.objects.get(domain="bloktest.localhost")
+            self.assertTrue(d.is_primary)
+            self.assertEqual(d.tenant_id, public.pk)
+            # Yangi manzilda sayt va kirish ishlaydi
+            self.assertEqual(self.client.get("/api/public/landing", HTTP_HOST="bloktest.localhost").status_code, 200)
+            r = self.client.post("/api/auth/login", {"username": "egasi", "password": "OwnerPass2026"},
+                                 content_type="application/json", HTTP_HOST="bloktest.localhost")
+            self.assertEqual(r.status_code, 200, r.content)
+            h = {"HTTP_AUTHORIZATION": f"Bearer {r.json()['access']}", "HTTP_HOST": "bloktest.localhost"}
+            # «bloktest» nomli tashkilot ochib bo'lmaydi; tashkilotlar avvalgidek <slug>.localhost
+            r = self.client.post("/api/owner/organizations", {"name": "X", "slug": "bloktest", "director_first_name": "A",
+                                                              "director_last_name": "B"}, content_type="application/json", **h)
+            self.assertEqual(r.status_code, 400)
+            self.assertIn("slug", r.json()["fields"])

@@ -2,8 +2,9 @@
 
 export const BASE_DOMAIN: string = import.meta.env.VITE_BASE_DOMAIN ?? "localhost";
 
-/** Egasi paneli asosiy domenda ochiladi, tashkilotlar esa subdomenlarda. */
-export const isOwnerHost = () => window.location.hostname === BASE_DOMAIN;
+/** Egasi paneli va BLOK TEST sayti manzili (alohida berilmasa — asosiy domen). Tashkilotlar subdomenlarda. */
+export const OWNER_HOST: string = import.meta.env.VITE_OWNER_HOST || BASE_DOMAIN;
+export const isOwnerHost = () => window.location.hostname === OWNER_HOST;
 
 export class ApiError extends Error {
   status: number;

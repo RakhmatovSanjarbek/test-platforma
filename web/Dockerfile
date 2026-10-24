@@ -5,7 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ARG BASE_DOMAIN
+ARG OWNER_HOST=""
 ENV VITE_BASE_DOMAIN=$BASE_DOMAIN
+ENV VITE_OWNER_HOST=$OWNER_HOST
 RUN npm run build
 
 # 2) Caddy: veb-panel fayllari + /api → Django + avtomatik SSL

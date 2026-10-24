@@ -1,4 +1,4 @@
-"""Ochiq sayt (BASE_DOMAIN bosh sahifasi) matnlari.
+"""Ochiq sayt (OWNER_HOST bosh sahifasi — BLOK TEST) matnlari.
 
 Egasi panelidan tahrirlanadi va PlatformSettings.landing da saqlanadi. Saqlanmagan bo'lim
 standart matn bilan ko'rsatiladi; «Asl holiga qaytarish» shu standartni qayta qo'yadi.

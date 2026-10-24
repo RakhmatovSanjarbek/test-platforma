@@ -24,12 +24,16 @@ if not DEBUG and SECRET_KEY.startswith("dev-only"):
 
 # Asosiy domen: egasi paneli shu domenda, tashkilotlar esa <slug>.BASE_DOMAIN da.
 BASE_DOMAIN = env("BASE_DOMAIN", "localhost")
+# Egasi paneli va BLOK TEST sayti manzili. Bo'sh bo'lsa — BASE_DOMAIN o'zi.
+# Masalan OWNER_HOST=bloktest.sanjarbekr.uz: asosiy domen (sanjarbekr.uz) boshqa sayt uchun bo'shaydi,
+# tashkilotlar esa avvalgidek <slug>.BASE_DOMAIN da qoladi.
+OWNER_HOST = env("OWNER_HOST", "") or BASE_DOMAIN
 # Telegram botdagi havolalar uchun tashkilot manzili: {domain} — tashkilot domeni (masalan odil-school.localhost).
 # Ishlab chiqishda veb-panel Vite'da (5173-port), serverda — https.
 PUBLIC_URL_TEMPLATE = env("PUBLIC_URL_TEMPLATE", "")
 # Kompyuterdan Cloudflare Tunnel orqali sinash: shu tashkilot manzili (masalan ilm81910) yoki "public" (egasi paneli)
 TUNNEL_TENANT = env("TUNNEL_TENANT", "")
-ALLOWED_HOSTS = ["*"] if DEBUG else [BASE_DOMAIN, f".{BASE_DOMAIN}"]
+ALLOWED_HOSTS = ["*"] if DEBUG else [BASE_DOMAIN, f".{BASE_DOMAIN}", OWNER_HOST]
 if TUNNEL_TENANT:
     ALLOWED_HOSTS += [".ts.net", ".trycloudflare.com"]
 
