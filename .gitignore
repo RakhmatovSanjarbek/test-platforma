@@ -17,3 +17,4 @@ cloudflared/
 # Baza va fayl nusxalari (o'quvchilar ma'lumoti) — GitHubga chiqmaydi
 *.dump
 media.tgz
+blok-test-logo.zip
