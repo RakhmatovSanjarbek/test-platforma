@@ -19,7 +19,7 @@ from django.db import connection
 from django.utils import timezone
 from django_tenants.utils import schema_context, tenant_context
 
-from apps.organizations.models import Organization
+from apps.organizations.models import Organization, PlatformSettings
 
 from .models import BookletIndex, BotChat, BotOutbox, BotSubscription
 
@@ -257,9 +257,21 @@ def lookup(number: str, lang: str) -> Reply:
 
 
 # ---------------------------------------------------------------- Kiruvchi xabarlar
+def link_lead_chat(chat: BotChat, code: str) -> Reply:
+    """Platforma egasi: saytdagi arizalar shu chatga keladigan qilib bog'lanadi (bir martalik kod)."""
+    s = PlatformSettings.load()
+    if not code or not s.lead_link_code or not hmac.compare_digest(code, s.lead_link_code):
+        return Reply(text="Havola eskirgan. Egasi panelidagi «Arizalar» bo'limidan yangi havola oling.")
+    s.lead_chat_id, s.lead_link_code = chat.chat_id, ""
+    s.save(update_fields=["lead_chat_id", "lead_link_code", "updated_at"])
+    return Reply(text="✅ Tayyor! Saytdan keladigan yangi arizalar shu chatga yuboriladi.")
+
+
 def handle_text(chat: BotChat, text: str) -> Reply:
     text = (text or "").strip()
     lang = chat.lang
+    if text.startswith("/start lead_"):
+        return link_lead_chat(chat, text.split("lead_", 1)[1].strip())
     if text.startswith("/start"):
         return Reply(text=tr(lang, "start"), buttons=[[{"text": tr(lang, "lang_button"), "callback_data": "lang:?"}]])
     if text.startswith("/til") or text.startswith("/lang") or text.startswith("/language"):

@@ -94,6 +94,11 @@ class PlatformSettings(models.Model):
     # Natijalarni yuboradigan umumiy Telegram bot (BotFather'dan olingan token)
     bot_token = models.CharField("Bot tokeni", max_length=100, blank=True)
     bot_username = models.CharField("Bot nomi", max_length=64, blank=True)
+    # Ochiq sayt (sanjarbekr.uz) matnlari: bo'limlar JSON ko'rinishida, egasi panelidan tahrirlanadi
+    landing = models.JSONField("Sayt matnlari", default=dict, blank=True)
+    # Yangi ariza haqida xabar boradigan Telegram chat (egasi bot orqali bog'laydi)
+    lead_chat_id = models.BigIntegerField(null=True, blank=True)
+    lead_link_code = models.CharField(max_length=32, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     @classmethod
@@ -109,3 +114,28 @@ class PlatformSettings(models.Model):
             "telegram": tg,
             "telegram_url": f"https://t.me/{tg}" if tg else "",
         }
+
+
+class Lead(models.Model):
+    """Saytdan qoldirilgan ariza: maktab yoki o'quv markaz platformaga qiziqdi."""
+
+    class Status(models.TextChoices):
+        NEW = "new", "Yangi"
+        CONTACTED = "contacted", "Bog'lanildi"
+        WON = "won", "Mijoz bo'ldi"
+        LOST = "lost", "Rad etildi"
+
+    name = models.CharField("Ism", max_length=120)
+    organization = models.CharField("Tashkilot", max_length=200)
+    phone = models.CharField("Telefon", max_length=30)
+    students = models.PositiveIntegerField("O'quvchilar soni", null=True, blank=True)
+    message = models.TextField("Izoh", blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW)
+    note = models.TextField("Egasi izohi", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.organization} — {self.name}"

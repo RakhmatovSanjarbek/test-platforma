@@ -3,7 +3,7 @@ import re
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import Organization, PlatformSettings
+from .models import Lead, Organization, PlatformSettings
 
 RESERVED_SLUGS = {"www", "admin", "api", "public", "static", "media", "mail", "app", "bot", "owner"}
 SLUG_RE = re.compile(r"^[a-z][a-z0-9-]{2,29}$")
@@ -25,11 +25,17 @@ class PlatformSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PlatformSettings
-        fields = ["support_email", "support_phone", "support_telegram", "bot_token", "bot_username", "bot_configured", "updated_at"]
+        fields = ["support_email", "support_phone", "support_telegram", "bot_token", "bot_username", "bot_configured",
+                  "lead_telegram_linked", "updated_at"]
         read_only_fields = ["updated_at", "bot_username"]
+
+    lead_telegram_linked = serializers.SerializerMethodField()
 
     def get_bot_configured(self, obj):
         return bool(obj.bot_token)
+
+    def get_lead_telegram_linked(self, obj):
+        return obj.lead_chat_id is not None
 
     def validate_bot_token(self, v):
         v = (v or "").strip()
@@ -153,3 +159,41 @@ def build_domain(slug):
 
 def schema_for(slug):
     return "org_" + slug.replace("-", "_")
+
+
+class LeadCreateSerializer(serializers.ModelSerializer):
+    """Saytdagi ariza formasi. «website» — botlar uchun tuzoq maydon (odam uni ko'rmaydi)."""
+
+    website = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
+    class Meta:
+        model = Lead
+        fields = ["name", "organization", "phone", "students", "message", "website"]
+        extra_kwargs = {"students": {"min_value": 1, "max_value": 100000}, "message": {"max_length": 1000}}
+
+    def validate_name(self, v):
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise serializers.ValidationError("Ismingizni kiriting.")
+        return v
+
+    def validate_organization(self, v):
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise serializers.ValidationError("Maktab yoki markaz nomini kiriting.")
+        return v
+
+    def validate_phone(self, v):
+        v = validate_phone(v)
+        if not v:
+            raise serializers.ValidationError("Telefon raqamini kiriting.")
+        return v
+
+
+class LeadSerializer(serializers.ModelSerializer):
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = Lead
+        fields = ["id", "name", "organization", "phone", "students", "message", "status", "status_label", "note", "created_at"]
+        read_only_fields = ["name", "organization", "phone", "students", "message", "created_at"]

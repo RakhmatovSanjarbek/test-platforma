@@ -24,14 +24,20 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
     <div className="grid min-h-full lg:grid-cols-[1.05fr_1fr]">
       <div
         className="relative hidden overflow-hidden bg-gradient-to-br from-[#2f4ae0] via-[#4f46e5] to-[#7c3aed] p-12 text-white lg:flex lg:flex-col"
-        style={brand ? { background: `linear-gradient(135deg, ${brand.color_primary}, ${brand.color_secondary})` } : undefined}
+        style={
+          brand
+            ? { background: `linear-gradient(135deg, ${brand.color_primary}, ${brand.color_secondary})` }
+            : isOwnerHost()
+              ? { background: "linear-gradient(135deg, #0E1A3A, #1C2F68 55%, #2D55C8)" }
+              : undefined
+        }
       >
         <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-fuchsia-400/20 blur-3xl" />
-        <div className="relative flex items-center gap-3">
+        <a href={isOwnerHost() ? "/" : undefined} className="relative flex items-center gap-3">
           <OrgMark size={44} light />
-          <span className="text-lg font-semibold tracking-tight">{brand?.name ?? t("Test platformasi")}</span>
-        </div>
+          <span className="text-lg font-semibold tracking-tight">{brand?.name ?? "BLOK TEST"}</span>
+        </a>
         <div className="relative mt-auto max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">{t("Imtihonni tayyorlashdan natijagacha — bitta tizimda")}</h2>
           <p className="mt-4 text-base text-white/75">{t("DTM uslubidagi test jarayoni o'quv markaz va maktablar uchun")}</p>

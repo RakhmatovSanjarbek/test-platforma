@@ -13,3 +13,7 @@ backend/media/
 .secret_key
 logs/
 cloudflared/
+
+# Baza va fayl nusxalari (o'quvchilar ma'lumoti) — GitHubga chiqmaydi
+*.dump
+media.tgz

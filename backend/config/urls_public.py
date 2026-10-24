@@ -8,6 +8,7 @@ from apps.organizations import views as org
 
 router = DefaultRouter(trailing_slash=False)
 router.register("organizations", org.OrganizationViewSet, basename="organization")
+router.register("leads", org.LeadViewSet, basename="lead")
 
 auth_urls = [
     path("login", acc.LoginView.as_view()),
@@ -19,6 +20,10 @@ auth_urls = [
 
 urlpatterns = [
     path("api/public/organizations", org.PublicOrganizationList.as_view()),
+    path("api/public/landing", org.PublicLandingView.as_view()),
+    path("api/public/leads", org.LeadCreateView.as_view()),
+    path("api/owner/landing", org.OwnerLandingView.as_view()),
+    path("api/owner/lead-telegram", org.LeadTelegramView.as_view()),
     path("api/support", org.SupportInfoView.as_view()),
     path("api/owner/settings", org.PlatformSettingsView.as_view()),
     path("api/auth/", include(auth_urls)),

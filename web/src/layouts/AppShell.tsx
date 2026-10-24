@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import {
-  Award, BookOpen, ClipboardCheck, HardDrive, DoorOpen, Building2, GraduationCap, History, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, ScanLine, School, Settings2, Trophy, Sun, UserCog, UserRound, Users, X,
+  Award, BookOpen, Globe, Inbox, ClipboardCheck, HardDrive, DoorOpen, Building2, GraduationCap, History, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, ScanLine, School, Settings2, Trophy, Sun, UserCog, UserRound, Users, X,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
@@ -22,6 +22,8 @@ function navFor(role: Role): NavItem[] {
     case "owner":
       return [
         { to: "/tashkilotlar", label: t("Tashkilotlar"), icon: <Building2 /> },
+        { to: "/arizalar", label: t("Arizalar"), icon: <Inbox /> },
+        { to: "/sayt", label: t("Sayt"), icon: <Globe /> },
         { to: "/jurnal", label: t("Harakatlar jurnali"), icon: <History /> },
         { to: "/sozlamalar", label: t("Sozlamalar"), icon: <Settings2 /> },
       ];
@@ -85,7 +87,7 @@ export function AppShell() {
         <OrgMark size={40} />
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-fg">{title}</div>
-          <div className="text-xs text-muted">{t("Test platformasi")}</div>
+          <div className="text-xs font-semibold tracking-wide text-muted">BLOK TEST</div>
         </div>
       </div>
       <nav className="flex-1 space-y-1 px-3 py-3">

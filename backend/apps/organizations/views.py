@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.views import APIView
 
@@ -13,9 +14,11 @@ from apps.accounts.permissions import IsOwner
 from apps.accounts.utils import generate_username, set_one_time_password
 from apps.audit.utils import audit
 
-from .models import Domain, Organization, PlatformSettings
+from .landing import DEFAULT_LANDING, ICONS, clean_landing, landing_data
+from .models import Domain, Lead, Organization, PlatformSettings
 from .serializers import (
-    OrganizationCreateSerializer, OrganizationSerializer, PlatformSettingsSerializer, build_domain, schema_for,
+    LeadCreateSerializer, LeadSerializer, OrganizationCreateSerializer, OrganizationSerializer,
+    PlatformSettingsSerializer, build_domain, schema_for,
 )
 
 
@@ -247,3 +250,158 @@ class OrgLogoView(APIView):
 
     def get(self, request):
         return logo_response(request.tenant)
+
+
+# ---------------------------------------------------------------- Ochiq sayt va arizalar
+class PublicLandingView(APIView):
+    """Bosh sahifa (BASE_DOMAIN) uchun: sayt matnlari va aloqa ma'lumotlari."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        s = PlatformSettings.load()
+        return Response({"landing": landing_data(s.landing), "contacts": s.as_public_dict(),
+                         "bot_username": s.bot_username})
+
+
+def notify_lead(lead_id: int):
+    """Yangi ariza haqida egasining Telegramiga xabar (xato bo'lsa jim o'tadi)."""
+    import html
+    import logging
+
+    from django_tenants.utils import schema_context
+
+    from apps.bot.telegram import Telegram, TelegramError
+
+    try:
+        with schema_context("public"):
+            s = PlatformSettings.load()
+            lead = Lead.objects.filter(pk=lead_id).first()
+            if not (lead and s.bot_token and s.lead_chat_id):
+                return
+            e = html.escape
+            lines = [
+                "🆕 <b>Yangi ariza</b>",
+                f"🏫 {e(lead.organization)}",
+                f"👤 {e(lead.name)}",
+                f"📞 {e(lead.phone)}",
+            ]
+            if lead.students:
+                lines.append(f"👥 {lead.students} ta o'quvchi")
+            if lead.message:
+                lines.append(f"💬 {e(lead.message[:500])}")
+            Telegram(s.bot_token, timeout=8).call("sendMessage", chat_id=s.lead_chat_id, text="\n".join(lines),
+                                                  parse_mode="HTML", disable_web_page_preview=True)
+    except TelegramError as err:
+        logging.getLogger("bot").warning("Ariza xabari yuborilmadi: %s", err)
+    except Exception:  # noqa: BLE001 — ariza saqlangan, xabar ixtiyoriy
+        logging.getLogger("bot").exception("Ariza xabarida xato")
+
+
+def _notify_in_background(lead_id: int):
+    """So'rov kutib qolmasin: xabar alohida oqimda yuboriladi, oqim o'z DB ulanishini yopadi."""
+    import threading
+
+    from django.db import connection as conn
+
+    def run():
+        try:
+            notify_lead(lead_id)
+        finally:
+            conn.close()
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+class LeadCreateView(APIView):
+    """Saytdagi ariza formasi (ochiq, IP bo'yicha soatiga cheklangan)."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "lead"
+
+    def post(self, request):
+        s = LeadCreateSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = dict(s.validated_data)
+        if data.pop("website", ""):  # tuzoq maydon to'ldirilgan — bot; jim qabul qilamiz
+            return Response({"ok": True}, status=status.HTTP_201_CREATED)
+        lead = Lead.objects.create(**data)
+        transaction.on_commit(lambda: _notify_in_background(lead.pk))
+        return Response({"ok": True}, status=status.HTTP_201_CREATED)
+
+
+class OwnerLandingView(APIView):
+    """Egasi: sayt matnlarini ko'rish va saqlash. PATCH {"landing": {bo'lim: ...}} —
+    yuborilgan bo'limlar almashtiriladi; {"reset": ["pricing"]} — bo'lim standart matnga qaytadi."""
+
+    permission_classes = [IsOwner]
+
+    def _payload(self, s):
+        return {"landing": landing_data(s.landing), "defaults": DEFAULT_LANDING, "icons": ICONS,
+                "customized": sorted(k for k in (s.landing or {}) if k in DEFAULT_LANDING)}
+
+    def get(self, request):
+        return Response(self._payload(PlatformSettings.load()))
+
+    def patch(self, request):
+        s = PlatformSettings.load()
+        current = dict(s.landing or {})
+        incoming = request.data.get("landing")
+        if incoming is not None and not isinstance(incoming, dict):
+            raise ValidationError({"landing": "Noto'g'ri format."})
+        current.update(clean_landing(incoming or {}))
+        for key in request.data.get("reset") or []:
+            current.pop(key, None)
+        s.landing = current
+        s.save(update_fields=["landing", "updated_at"])
+        audit(request, "landing.updated", None, sections=sorted((incoming or {}).keys()),
+              reset=list(request.data.get("reset") or []))
+        return Response(self._payload(s))
+
+
+class LeadViewSet(mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin,
+                  viewsets.GenericViewSet):
+    """Egasi: saytdan kelgan arizalar."""
+
+    permission_classes = [IsOwner]
+    pagination_class = None
+    serializer_class = LeadSerializer
+    queryset = Lead.objects.all()
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def perform_update(self, serializer):
+        lead = serializer.save()
+        audit(self.request, "lead.updated", lead, status=lead.status)
+
+    def perform_destroy(self, instance):
+        audit(self.request, "lead.deleted", instance)
+        instance.delete()
+
+
+class LeadTelegramView(APIView):
+    """Egasi: arizalar keladigan Telegram chatni bog'lash.
+
+    POST — bir martalik havola (t.me/<bot>?start=lead_<kod>); egasi uni ochib «Start» bosadi.
+    DELETE — bog'lanishni uzish."""
+
+    permission_classes = [IsOwner]
+
+    def post(self, request):
+        import secrets
+
+        s = PlatformSettings.load()
+        if not (s.bot_token and s.bot_username):
+            raise ValidationError("Avval Sozlamalar bo'limida Telegram botni ulang.")
+        s.lead_link_code = secrets.token_urlsafe(12).replace("-", "").replace("_", "")[:16]
+        s.save(update_fields=["lead_link_code", "updated_at"])
+        return Response({"url": f"https://t.me/{s.bot_username}?start=lead_{s.lead_link_code}"})
+
+    def delete(self, request):
+        s = PlatformSettings.load()
+        s.lead_chat_id = None
+        s.lead_link_code = ""
+        s.save(update_fields=["lead_chat_id", "lead_link_code", "updated_at"])
+        return Response(PlatformSettingsSerializer(s).data)

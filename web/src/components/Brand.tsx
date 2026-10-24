@@ -1,5 +1,7 @@
 import clsx from "clsx";
+import { isOwnerHost } from "../lib/api";
 import { useOrgInfo } from "../lib/hooks";
+import { BlokTestMark } from "./BlokTestLogo";
 import { hex, parseHex } from "../lib/colors";
 
 const mix = (c: string, to: [number, number, number], k: number) => hex(parseHex(c).map((v, i) => v + (to[i] - v) * k) as [number, number, number]);
@@ -23,6 +25,7 @@ export function BrandTheme() {
 export function OrgMark({ size = 40, className, light }: { size?: number; className?: string; light?: boolean }) {
   const org = useOrgInfo();
   const logo = org.data?.logo;
+  if (isOwnerHost()) return <BlokTestMark size={size} inverted={light} className={className} />;
   if (logo)
     return (
       <div className={clsx("flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5", className)} style={{ width: size, height: size }}>

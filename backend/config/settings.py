@@ -114,7 +114,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
     "DEFAULT_PAGINATION_CLASS": "apps.accounts.pagination.DefaultPagination",
     "EXCEPTION_HANDLER": "apps.accounts.exceptions.exception_handler",
-    "DEFAULT_THROTTLE_RATES": {"login": env("LOGIN_RATE", "20/min")},
+    "DEFAULT_THROTTLE_RATES": {"login": env("LOGIN_RATE", "20/min"), "lead": env("LEAD_RATE", "5/hour")},
     "UNAUTHENTICATED_USER": None,
 }
 

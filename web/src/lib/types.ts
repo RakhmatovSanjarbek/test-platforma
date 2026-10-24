@@ -235,6 +235,58 @@ export type PlatformSettings = {
   updated_at: string;
   bot_username: string;
   bot_configured: boolean;
+  lead_telegram_linked: boolean;
+};
+
+// ---------------------------------------------------------------- Ochiq sayt (BLOK TEST)
+export type LandingItem = { title: string; text: string };
+export type LandingPlan = { name: string; months: number; note: string; highlight: boolean };
+export type LandingPricing = {
+  currency: string;
+  setup_fee: number;
+  setup_note: string;
+  monthly: number;
+  upfront_discount: number;
+  limit_note: string;
+  plans: LandingPlan[];
+  includes: string[];
+  promo_enabled: boolean;
+  promo_title: string;
+  promo_percent: number;
+  promo_text: string;
+};
+export type Landing = {
+  hero: { badge: string; title: string; subtitle: string; cta: string; cta2: string };
+  stats: { value: string; label: string }[];
+  problems: LandingItem[];
+  features: (LandingItem & { icon: string })[];
+  subjects: { icon: string; title: string; items: string[] }[];
+  steps: LandingItem[];
+  roles: LandingItem[];
+  pricing: LandingPricing;
+  faq: { q: string; a: string }[];
+  cta: { title: string; text: string };
+  seo: { title: string; description: string };
+};
+export type LandingSection = keyof Landing;
+export type PublicLanding = {
+  landing: Landing;
+  contacts: { email: string; phone: string; telegram: string; telegram_url: string };
+  bot_username: string;
+};
+export type OwnerLanding = { landing: Landing; defaults: Landing; icons: string[]; customized: LandingSection[] };
+export type LeadStatus = "new" | "contacted" | "won" | "lost";
+export type Lead = {
+  id: number;
+  name: string;
+  organization: string;
+  phone: string;
+  students: number | null;
+  message: string;
+  status: LeadStatus;
+  status_label: string;
+  note: string;
+  created_at: string;
 };
 
 // ---------------------------------------------------------------- Imtihonlar (2-bosqich)
