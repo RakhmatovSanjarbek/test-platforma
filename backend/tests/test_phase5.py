@@ -68,6 +68,8 @@ class BotTests(test_phase4.ScanFlowTests):
 
         # Skanerlangan, lekin e'lon qilinmagan
         self.assertIn("e'lon qilinmadi", self.ask(chat, "1843630").text)
+        # Kitobcha muqovasidagi QR (t.me/bot?start=raqam) ham e'londan oldin natija bermaydi
+        self.assertIn("e'lon qilinmadi", self.ask(chat, "/start 1843630").text)
         # Obuna (imzosi buzilgan tugma rad etiladi)
         with schema_context("public"):
             self.assertEqual(service.handle_callback(chat, cb[:-1] + "x")[0], "")
@@ -88,6 +90,7 @@ class BotTests(test_phase4.ScanFlowTests):
         r = self.ask(chat, " 1843 630 ")
         self.assertIn(self.students[0].full_name, r.text)
         self.assertIn("Jami: 5 / 5 ball (100%)", r.text)
+        self.assertIn("Jami: 5 / 5 ball (100%)", self.ask(chat, "/start 1843630").text)  # QR orqali
         url = r.buttons[0][0].get("url") or r.text  # serverda — tugma (https), ishlab chiqishda — matnda havola
         self.assertIn("/natija/", url)
         token = url.rsplit("/natija/", 1)[1].strip()

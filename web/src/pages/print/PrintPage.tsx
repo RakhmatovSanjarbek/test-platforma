@@ -209,10 +209,37 @@ function Cover({ b, d }: { b: PrintBooklet; d: PrintData }) {
         <li>{t("Telefon, kalkulyator va boshqa yordamchi vositalardan foydalanish taqiqlanadi.")}</li>
         <li>{t("Belgilangan joyingizdan (xona, parta, o'rin) boshqa joyga o'tirmang.")}</li>
         <li>{t("Imtihon tugagach, titul va kitobchani nazoratchiga topshiring.")}</li>
-        <li>{t("Natijani Telegram bot orqali kitobcha raqamini yuborib olasiz.")}</li>
+        {!d.bot_username && <li>{t("Natijani Telegram bot orqali kitobcha raqamini yuborib olasiz.")}</li>}
       </ol>
+      {d.bot_username && <BotBox bot={d.bot_username} number={b.number} />}
       <div className="cover-wish">{t("Omad tilaymiz!")}</div>
     </section>
+  );
+}
+
+/** Natija boti: QR (t.me/<bot>?start=<kitobcha raqami>) — skanerlansa bot shu raqam natijasini darhol ko'rsatadi.
+ *  Natija faqat admin e'lon qilgandan keyin chiqadi. */
+function BotBox({ bot, number }: { bot: string; number: string }) {
+  const url = `https://t.me/${bot}?start=${number}`;
+  const qr = useMemo(() => QRCode.create(url, { errorCorrectionLevel: "M" }).modules, [url]);
+  return (
+    <div className="cover-bot">
+      <svg viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} className="cover-bot-qr" shapeRendering="crispEdges">
+        <rect x={-2} y={-2} width={qr.size + 4} height={qr.size + 4} fill="#fff" />
+        <path
+          d={Array.from({ length: qr.size * qr.size }, (_, i) => (qr.data[i] ? `M${i % qr.size} ${Math.floor(i / qr.size)}h1v1h-1z` : "")).join("")}
+          fill="#000"
+        />
+      </svg>
+      <div>
+        <div className="cover-bot-title">{t("Natijani Telegram botdan oling")}</div>
+        <div className="cover-bot-name">@{bot}</div>
+        <div className="cover-bot-text">
+          {t("QR-kodni telefon kamerasi bilan skanerlang yoki botga kitobcha raqamini yuboring:")} <b className="info-mono">{number}</b>
+        </div>
+        <div className="cover-bot-note">{t("Natija imtihon natijalari e'lon qilingandan keyin chiqadi.")}</div>
+      </div>
+    </div>
   );
 }
 

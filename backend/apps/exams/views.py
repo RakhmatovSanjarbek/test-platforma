@@ -723,6 +723,12 @@ class ExamPrintView(APIView):
         booklets = print_data(exam, class_id)
         audit(request, "booklets.printed", exam, class_id=class_id, count=len(booklets))
         org = request.tenant
+        from django_tenants.utils import schema_context
+
+        from apps.organizations.models import PlatformSettings
+
+        with schema_context("public"):  # natija boti — kitobcha muqovasidagi QR uchun
+            bot = PlatformSettings.load().bot_username
         return Response({
             "organization": org.name,
             "logo": f"/api/org-logo?v={org.logo_version}" if org.logo else None,
@@ -730,6 +736,7 @@ class ExamPrintView(APIView):
             "color_secondary": org.color_secondary,
             "exam": {"id": exam.id, "title": exam.title, "exam_date": exam.exam_date},
             "class_name": c.name,
+            "bot_username": bot,
             "booklets": booklets,
         })
 

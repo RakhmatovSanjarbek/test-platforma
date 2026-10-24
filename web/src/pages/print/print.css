@@ -336,6 +336,41 @@ body.print-mode {
 .cover-rules li {
   margin-bottom: 0.8mm;
 }
+.cover-bot {
+  display: flex;
+  align-items: center;
+  gap: 5mm;
+  margin-top: 5mm;
+  padding: 3mm 4mm;
+  border: 0.5mm solid #000;
+  border-radius: 3mm;
+  break-inside: avoid;
+}
+.cover-bot-qr {
+  width: 26mm;
+  height: 26mm;
+  flex: none;
+}
+.cover-bot-title {
+  font-size: 8pt;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.cover-bot-name {
+  font-size: 15pt;
+  font-weight: 800;
+  margin: 0.3mm 0 1mm;
+}
+.cover-bot-text {
+  font-size: 9.5pt;
+  line-height: 1.4;
+}
+.cover-bot-note {
+  margin-top: 1mm;
+  font-size: 8pt;
+  color: #555;
+}
 .cover-wish {
   margin-top: 6mm;
   text-align: center;

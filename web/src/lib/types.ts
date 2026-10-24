@@ -422,6 +422,8 @@ export type PrintData = {
   color_secondary: string;
   exam: { id: number; title: string; exam_date: string };
   class_name: string;
+  /** Natija boti (QR muqovada); bot ulanmagan bo'lsa bo'sh */
+  bot_username: string;
   booklets: PrintBooklet[];
 };
 

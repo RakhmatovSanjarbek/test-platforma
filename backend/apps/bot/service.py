@@ -272,7 +272,14 @@ def handle_text(chat: BotChat, text: str) -> Reply:
     lang = chat.lang
     if text.startswith("/start lead_"):
         return link_lead_chat(chat, text.split("lead_", 1)[1].strip())
-    if text.startswith("/start"):
+    if text.startswith("/start "):
+        # Kitobcha muqovasidagi QR: t.me/<bot>?start=<kitobcha raqami> — raqam darhol tekshiriladi
+        payload = text.split(" ", 1)[1].strip()
+        if re.fullmatch(r"\d{7}", payload):
+            text = payload
+        else:
+            return Reply(text=tr(lang, "start"), buttons=[[{"text": tr(lang, "lang_button"), "callback_data": "lang:?"}]])
+    elif text.startswith("/start"):
         return Reply(text=tr(lang, "start"), buttons=[[{"text": tr(lang, "lang_button"), "callback_data": "lang:?"}]])
     if text.startswith("/til") or text.startswith("/lang") or text.startswith("/language"):
         return Reply(text=CHOOSE_LANG, buttons=lang_keyboard())

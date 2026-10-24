@@ -2,6 +2,9 @@
 // Yangi matn qo'shilsa, shu yerga tarjimasi ham qo'shiladi (npm run i18n:check tekshiradi).
 export const RU: Record<string, string> = {
   // BLOK TEST sayti va arizalar
+  "Natijani Telegram botdan oling": "Получите результат в Telegram-боте",
+  "QR-kodni telefon kamerasi bilan skanerlang yoki botga kitobcha raqamini yuboring:": "Отсканируйте QR-код камерой телефона или отправьте боту номер книжки:",
+  "Natija imtihon natijalari e'lon qilingandan keyin chiqadi.": "Результат появится после объявления результатов экзамена.",
   "Arizalar": "Заявки",
   "Sayt": "Сайт",
   "Bu bo'lim matnlari standart holatga qaytariladi. Davom etasizmi?": "Тексты этого раздела будут сброшены к стандартным. Продолжить?",

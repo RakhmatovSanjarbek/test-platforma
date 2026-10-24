@@ -65,6 +65,7 @@ class BookletTests(ExamFlowTests):
         key = self.c.get(f"/api/booklets/{b.number}/key", **self.ha).json()["key"]
         self.assertEqual(len(key), 5)
         pdata = self.c.get(f"/api/exams/{self.exam_id}/print?class={self.c7.id}", **self.hd).json()
+        self.assertIn("bot_username", pdata)  # muqovadagi natija boti QR uchun
         mine = next(x for x in pdata["booklets"] if x["number"] == b.number)
         self.assertNotIn("correct", str(mine))
         flat = [it for s in mine["sections"] for it in s["items"]]
