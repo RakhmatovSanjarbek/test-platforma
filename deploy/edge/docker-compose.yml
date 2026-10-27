@@ -1,0 +1,22 @@
+# Old eshik: 80/443 portlar shu konteynerda. Saytlar o'z joyida (portfolio, toy, web) qoladi.
+services:
+  edge:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - edge_data:/data
+      - edge_config:/config
+    networks: [platforma]
+
+volumes:
+  edge_data:
+  edge_config:
+
+networks:
+  platforma:
+    external: true
+    name: test-platforma_default

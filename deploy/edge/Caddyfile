@@ -1,0 +1,42 @@
+# Old eshik (edge): barcha saytlar Cloudflare'siz, to'g'ridan-to'g'ri shu serverdan.
+# SSL sertifikatlarni Caddy Let's Encrypt'dan o'zi oladi va yangilaydi.
+{
+	servers {
+		# Faqat HTTP/1.1 va HTTP/2 — HTTP/3 (QUIC) ba'zi tarmoqlarda uziladi
+		protocols h1 h2
+	}
+	on_demand_tls {
+		# Tashkilot manzillari (<slug>.domen) — faqat bazada borlariga sertifikat
+		ask http://backend:8000/internal/tls-check
+	}
+}
+
+(proxy) {
+	header_up CF-Connecting-IP {remote_host}
+}
+
+sanjarbekr.uz, www.sanjarbekr.uz {
+	reverse_proxy portfolio:80 {
+		import proxy
+	}
+}
+
+sanjar-marjona.sanjarbekr.uz {
+	reverse_proxy toy:80 {
+		import proxy
+	}
+}
+
+# BLOK TEST (bloktest.) va barcha tashkilotlar
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy web:80 {
+		import proxy
+	}
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}
