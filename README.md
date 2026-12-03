@@ -1,92 +1,70 @@
-# Test platformasi
+# Test Platforma
 
-O'quv markaz va xususiy maktablar uchun DTM uslubidagi test tizimi: test bazasi, shaxsiy savollar kitobi va titul, telefon orqali skanerlash, Telegram bot orqali natija.
+O'quv markazlari va xususiy maktablar uchun ko'p tashkilotli (multi-tenant) test va imtihon boshqaruv platformasi. Tashkilotlar, o'quvchilar, test bazasi, imtihon jarayoni va natijalarni yagona tizimda boshqarishga mo'ljallangan.
 
-Hozirgi holat: **1-bosqich «Asos»** tayyor — tashkilotlar va litsenziya, rollar va kirish, sinflar, o'quvchilar va fanlar. Interfeys 3 tilda: o'zbek (lotin), o'zbek (kirill), rus.
+## Imkoniyatlar
+- Tashkilotlar va ularning alohida kabinetlari.
+- Egasi, direktor, administrator va o'qituvchi rollari.
+- O'quvchilar, sinflar va fanlarni boshqarish.
+- Savollar bazasi va test variantlari.
+- Imtihonlar, auditoriya va joylashuv rejalari.
+- OMR/titul varaqalarini qayta ishlash modullari.
+- Natijalar, tahlil va sertifikat/diplom generatsiyasi.
+- Telegram bot moduli.
+- O'zbek lotin, o'zbek kirill va rus tillari.
+- Audit jurnali va tenant ma'lumotlarini ajratish.
 
-## Tarkibi
+## Texnologiyalar
+- Backend: Python, Django 5.2, Django REST Framework, django-tenants
+- Database: PostgreSQL 16
+- Frontend: React 19, TypeScript, Vite, Tailwind CSS
+- Data fetching: TanStack Query
+- Hujjatlar: OpenPyXL, xlrd, python-pptx
+- Rasm qayta ishlash: OpenCV, NumPy
+- Deployment: Docker Compose, Caddy, Cloudflare Tunnel
 
-| Papka | Nima | Texnologiya |
-| --- | --- | --- |
-| `backend/` | Server va API | Python 3.12, Django 5.2, Django REST Framework, django-tenants, PostgreSQL 16 |
-| `web/` | Egasi, direktor, administrator va o'qituvchi paneli | React 19, TypeScript, Vite, Tailwind CSS |
-| `mobile/` | Titul skaneri (keyingi bosqich) | Flutter |
-| `bot/` | Natija boti (keyingi bosqich) | aiogram |
+## Tuzilma
+- backend/ — API, autentifikatsiya, tashkilot, maktab, imtihon va audit modullari
+- web/ — egasi va tashkilot foydalanuvchilari uchun interfeys
+- deploy/ — server, backup va restore skriptlari
+- docker-compose.yml — lokal ishlab chiqish muhiti
 
-Har bir tashkilot PostgreSQL da **alohida sxemada** saqlanadi va o'z manzilida ochiladi:
-
-- Egasi paneli: `http://localhost:5173`
-- Tashkilot: `http://<manzil>.localhost:5173` (masalan `http://ilm.localhost:5173`)
-
-Brauzer sifatida **Chrome** ishlating: u `*.localhost` manzillarini o'zi taniydi.
-
-## 1-usul: Docker bilan ishga tushirish (tavsiya)
-
-Kerak: [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+## Ishga tushirish
+Talablar: Docker Desktop va Git.
 
 ```bash
-cp .env.example .env        # OWNER_PASSWORD ni o'zgartiring (kamida 10 belgi)
+git clone https://github.com/RakhmatovSanjarbek/test-platforma.git
+cd test-platforma
+cp .env.example .env
+```
+
+.env ichidagi parol va maxfiy qiymatlarni o'zgartiring, keyin:
+
+```bash
 docker compose up --build
 ```
 
-Birinchi ishga tushirishda baza yaratiladi va egasi akkaunti ochiladi. So'ng `http://localhost:5173` ga `.env` dagi `OWNER_USERNAME` va `OWNER_PASSWORD` bilan kiring.
-
-## 2-usul: Dockersiz (macOS)
-
-```bash
-# PostgreSQL
-brew install postgresql@16
-brew services start postgresql@16
-createdb testplatforma
-
-# Server
-cd backend
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-export POSTGRES_USER=$(whoami)
-python manage.py migrate_schemas --shared
-python manage.py bootstrap --owner-password "OzingizningParolingiz2026"
-python manage.py runserver
-
-# Veb-panel (yangi terminalda)
-cd web
-npm install
-npm run dev
-```
-
-## Birinchi tekshiruv
-
-1. `http://localhost:5173` — egasi sifatida kiring va «Yangi tashkilot» tugmasini bosing.
-2. Tizim direktor uchun login va bir martalik parol beradi.
-3. Tashkilot manziliga (`http://<manzil>.localhost:5173`) direktor sifatida kiring va yangi parol o'rnating.
-4. Direktor administrator qo'shadi; administrator o'qituvchilar, fanlar, sinflar va o'quvchilarni kiritadi.
-
-## Tillar
-
-Interfeys matnlari kodda o'zbek lotinida yoziladi: `t("Sinflar")`.
-
-- **Kirill** varianti avtomatik hosil bo'ladi (`web/src/i18n/translit.ts`).
-- **Rus** tarjimalari `web/src/i18n/ru.ts` da. Yangi matn qo'shilganda tekshiring:
-
-```bash
-cd web && npm run i18n:check
-```
+Lokal manzillar:
+- Egasi paneli: http://localhost:5173
+- Backend API: http://localhost:8000
+- Tashkilot paneli: http://<tenant>.localhost:5173
 
 ## Testlar
-
 ```bash
-cd backend && source .venv/bin/activate
+cd backend
 python manage.py test tests
 ```
 
-## Xavfsizlik bo'yicha asosiy qoidalar
+Frontend:
+```bash
+cd web
+npm install
+npm run typecheck
+npm run i18n:check
+npm run build
+```
 
-- Har bir tashkilot alohida sxemada; token faqat o'zi berilgan tashkilotda ishlaydi.
-- Parollar Argon2 bilan xeshlanadi; bir martalik parol 72 soat amal qiladi.
-- 5 marta xato kiritilsa akkaunt 15 daqiqaga bloklanadi.
-- Parol tiklansa yoki o'zgarsa, eski seanslar darhol yopiladi.
-- Litsenziya muddati tugasa 7 kun faqat ko'rish rejimi, so'ng to'liq blok.
-- O'quvchilar o'chirilmaydi, faqat arxivlanadi. Barcha muhim amallar jurnalga yoziladi.
+## Xavfsizlik
+Tenant ma'lumotlari alohida PostgreSQL sxemalarida saqlanadi. Parollar Argon2 bilan xeshlanadi. Maxfiy sozlamalarni .env orqali boshqaring; haqiqiy .env faylini Git'ga yubormang.
 
-Production uchun `.env` da `DJANGO_DEBUG=0`, kuchli `DJANGO_SECRET_KEY` va haqiqiy `BASE_DOMAIN` qo'ying.
+Loyiha faol ishlab chiqilmoqda. Qo'shimcha deployment ma'lumotlari DEPLOY.md va deploy/ ichida.
